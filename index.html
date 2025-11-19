@@ -1,0 +1,439 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>DBMS 데이터 흐름 애니메이션</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: 'Malgun Gothic', sans-serif;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            min-height: 100vh;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            padding: 20px;
+        }
+
+        .container {
+            background: white;
+            border-radius: 20px;
+            padding: 40px;
+            box-shadow: 0 20px 60px rgba(0,0,0,0.3);
+            max-width: 1000px;
+            width: 100%;
+        }
+
+        h1 {
+            text-align: center;
+            color: #333;
+            margin-bottom: 40px;
+            font-size: 28px;
+        }
+
+        .system {
+            position: relative;
+            display: flex;
+            flex-direction: column;
+            gap: 60px;
+            align-items: center;
+        }
+
+        /* 사용자 */
+        .user {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+            padding: 25px 40px;
+            border-radius: 15px;
+            font-size: 20px;
+            font-weight: bold;
+            box-shadow: 0 5px 15px rgba(0,0,0,0.2);
+            cursor: pointer;
+            transition: transform 0.3s;
+        }
+
+        .user:hover {
+            transform: scale(1.05);
+        }
+
+        /* DBMS 컨테이너 */
+        .dbms-container {
+            background: #2d3748;
+            border-radius: 20px;
+            padding: 40px;
+            box-shadow: 0 10px 30px rgba(0,0,0,0.3);
+            position: relative;
+        }
+
+        .dbms-title {
+            color: white;
+            font-size: 24px;
+            font-weight: bold;
+            text-align: center;
+            margin-bottom: 10px;
+        }
+
+        .dbms-subtitle {
+            color: rgba(255,255,255,0.7);
+            font-size: 14px;
+            text-align: center;
+            margin-bottom: 30px;
+        }
+
+        /* 데이터베이스들 */
+        .databases {
+            display: flex;
+            gap: 30px;
+            justify-content: center;
+        }
+
+        .database {
+            background: white;
+            border: 4px solid #e2e8f0;
+            border-radius: 15px;
+            padding: 20px;
+            width: 220px;
+            box-shadow: 0 5px 15px rgba(0,0,0,0.2);
+            transition: border-color 0.3s, transform 0.3s;
+        }
+
+        .database.active {
+            border-color: #4299e1;
+            transform: scale(1.05);
+        }
+
+        .database-title {
+            font-weight: bold;
+            margin-bottom: 15px;
+            text-align: center;
+            color: #333;
+            font-size: 16px;
+            padding-bottom: 10px;
+            border-bottom: 2px solid #e2e8f0;
+        }
+
+        .data-items {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 8px;
+            margin-top: 15px;
+        }
+
+        .data-item {
+            background: #e2e8f0;
+            padding: 10px;
+            border-radius: 8px;
+            text-align: center;
+            font-size: 13px;
+            color: #4a5568;
+            transition: background 0.3s, transform 0.3s;
+        }
+
+        .data-item.highlight {
+            background: #4299e1;
+            color: white;
+            transform: scale(1.1);
+        }
+
+        /* 애니메이션 데이터 조각들 */
+        .data-particle {
+            position: absolute;
+            background: #4299e1;
+            color: white;
+            padding: 8px 15px;
+            border-radius: 8px;
+            font-size: 12px;
+            font-weight: bold;
+            box-shadow: 0 3px 10px rgba(0,0,0,0.3);
+            opacity: 0;
+            pointer-events: none;
+            z-index: 10;
+        }
+
+        /* 요청 버튼 */
+        .request-btn {
+            background: linear-gradient(135deg, #48bb78 0%, #38a169 100%);
+            color: white;
+            border: none;
+            padding: 15px 40px;
+            border-radius: 10px;
+            font-size: 18px;
+            font-weight: bold;
+            cursor: pointer;
+            box-shadow: 0 5px 15px rgba(0,0,0,0.2);
+            transition: transform 0.2s;
+            margin-top: 20px;
+        }
+
+        .request-btn:hover {
+            transform: translateY(-2px);
+        }
+
+        .request-btn:active {
+            transform: translateY(0);
+        }
+
+        .request-btn:disabled {
+            background: #cbd5e0;
+            cursor: not-allowed;
+            transform: none;
+        }
+
+        /* 화살표 */
+        .arrow {
+            width: 4px;
+            height: 40px;
+            background: #cbd5e0;
+            position: relative;
+            margin: 10px auto;
+        }
+
+        .arrow::after {
+            content: '';
+            position: absolute;
+            bottom: -10px;
+            left: 50%;
+            transform: translateX(-50%);
+            width: 0;
+            height: 0;
+            border-left: 8px solid transparent;
+            border-right: 8px solid transparent;
+            border-top: 10px solid #cbd5e0;
+        }
+
+        .arrow.active {
+            background: #4299e1;
+            animation: arrowFlow 0.5s ease-in-out;
+        }
+
+        .arrow.active::after {
+            border-top-color: #4299e1;
+        }
+
+        @keyframes arrowFlow {
+            0%, 100% { opacity: 0.5; }
+            50% { opacity: 1; }
+        }
+
+        .response-text {
+            text-align: center;
+            margin-top: 20px;
+            padding: 15px;
+            background: #f7fafc;
+            border-radius: 10px;
+            color: #2d3748;
+            font-weight: bold;
+            min-height: 50px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+        }
+
+        .data-label {
+            color: rgba(255,255,255,0.6);
+            font-size: 12px;
+            text-align: center;
+            margin-top: 10px;
+        }
+    </style>
+</head>
+<body>
+<div class="container">
+    <h1>🖥️ 데이터베이스 관리 시스템 (DBMS)</h1>
+
+    <div class="system" id="system">
+        <!-- 사용자 -->
+        <div class="user" id="user">
+            사용자 👤
+        </div>
+
+        <div class="arrow" id="arrow1"></div>
+
+        <!-- DBMS 컨테이너 (데이터베이스 포함) -->
+        <div class="dbms-container" id="dbmsContainer">
+            <div class="dbms-title">DBMS</div>
+            <div class="dbms-subtitle">데이터베이스 관리 시스템</div>
+
+            <!-- 데이터베이스들 -->
+            <div class="databases">
+                <div class="database" id="db1">
+                    <div class="database-title">데이터베이스 A</div>
+                    <div class="data-label">📊 데이터</div>
+                    <div class="data-items">
+                        <div class="data-item" data-name="자료1">자료1</div>
+                        <div class="data-item" data-name="자료2">자료2</div>
+                        <div class="data-item" data-name="자료3">자료3</div>
+                        <div class="data-item" data-name="자료4">자료4</div>
+                    </div>
+                </div>
+                <div class="database" id="db2">
+                    <div class="database-title">데이터베이스 B</div>
+                    <div class="data-label">📊 데이터</div>
+                    <div class="data-items">
+                        <div class="data-item" data-name="자료5">자료5</div>
+                        <div class="data-item" data-name="자료6">자료6</div>
+                        <div class="data-item" data-name="자료7">자료7</div>
+                        <div class="data-item" data-name="자료8">자료8</div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <div class="arrow" id="arrow2"></div>
+    </div>
+
+    <div style="text-align: center;">
+        <button class="request-btn" id="requestBtn">🔍 데이터 요청하기</button>
+    </div>
+
+    <div class="response-text" id="responseText">
+        버튼을 클릭하여 데이터를 요청하세요
+    </div>
+</div>
+
+<script>
+    const requestBtn = document.getElementById('requestBtn');
+    const responseText = document.getElementById('responseText');
+    const system = document.getElementById('system');
+    const arrow1 = document.getElementById('arrow1');
+    const arrow2 = document.getElementById('arrow2');
+    const db1 = document.getElementById('db1');
+    const db2 = document.getElementById('db2');
+    const user = document.getElementById('user');
+    const dbmsContainer = document.getElementById('dbmsContainer');
+
+    let isAnimating = false;
+
+    function getElementPosition(element) {
+        const rect = element.getBoundingClientRect();
+        const systemRect = system.getBoundingClientRect();
+        return {
+            x: rect.left - systemRect.left + rect.width / 2,
+            y: rect.top - systemRect.top + rect.height / 2
+        };
+    }
+
+    function createDataParticle(text, startX, startY, endX, endY, delay) {
+        const particle = document.createElement('div');
+        particle.className = 'data-particle';
+        particle.textContent = text;
+        particle.style.left = startX + 'px';
+        particle.style.top = startY + 'px';
+        system.appendChild(particle);
+
+        setTimeout(() => {
+            particle.style.transition = 'all 1.2s cubic-bezier(0.4, 0, 0.2, 1)';
+            particle.style.opacity = '1';
+
+            setTimeout(() => {
+                particle.style.left = endX + 'px';
+                particle.style.top = endY + 'px';
+
+                setTimeout(() => {
+                    particle.style.opacity = '0';
+                    setTimeout(() => {
+                        particle.remove();
+                    }, 500);
+                }, 1000);
+            }, 50);
+        }, delay);
+    }
+
+    async function animateDataFlow() {
+        if (isAnimating) return;
+        isAnimating = true;
+        requestBtn.disabled = true;
+
+        responseText.textContent = '📤 사용자가 데이터를 요청합니다...';
+
+        // 1단계: 사용자 → DBMS
+        arrow1.classList.add('active');
+        await sleep(600);
+        arrow1.classList.remove('active');
+
+        responseText.textContent = '⚙️ DBMS가 요청을 처리합니다...';
+        dbmsContainer.style.transform = 'scale(1.02)';
+        await sleep(500);
+        dbmsContainer.style.transform = 'scale(1)';
+
+        // 2단계: DBMS가 데이터베이스에 접근
+        responseText.textContent = '🗄️ 데이터베이스에서 데이터를 검색합니다...';
+        db1.classList.add('active');
+        db2.classList.add('active');
+
+        // 데이터 항목들 하이라이트
+        const dataItems1 = db1.querySelectorAll('.data-item');
+        const dataItems2 = db2.querySelectorAll('.data-item');
+
+        for (let i = 0; i < dataItems1.length; i++) {
+            setTimeout(() => {
+                dataItems1[i].classList.add('highlight');
+            }, i * 150);
+        }
+
+        for (let i = 0; i < dataItems2.length; i++) {
+            setTimeout(() => {
+                dataItems2[i].classList.add('highlight');
+            }, i * 150);
+        }
+
+        await sleep(1200);
+
+        // 3단계: 데이터가 사용자에게 전송
+        responseText.textContent = '📊 데이터를 사용자에게 전송합니다...';
+        arrow2.classList.add('active');
+
+        const db1Pos = getElementPosition(db1);
+        const db2Pos = getElementPosition(db2);
+        const userPos = getElementPosition(user);
+
+        // 데이터베이스 A에서 데이터 전송
+        createDataParticle('자료1', db1Pos.x, db1Pos.y, userPos.x - 80, userPos.y, 0);
+        createDataParticle('자료2', db1Pos.x, db1Pos.y, userPos.x - 30, userPos.y, 200);
+        createDataParticle('자료3', db1Pos.x, db1Pos.y, userPos.x - 50, userPos.y, 400);
+
+        // 데이터베이스 B에서 데이터 전송
+        createDataParticle('자료5', db2Pos.x, db2Pos.y, userPos.x + 30, userPos.y, 100);
+        createDataParticle('자료6', db2Pos.x, db2Pos.y, userPos.x + 80, userPos.y, 300);
+        createDataParticle('자료7', db2Pos.x, db2Pos.y, userPos.x + 50, userPos.y, 500);
+
+        await sleep(600);
+        arrow2.classList.remove('active');
+
+        await sleep(1500);
+
+        responseText.textContent = '✅ 데이터 전송 완료! 사용자가 응답을 받았습니다.';
+
+        // 리셋
+        db1.classList.remove('active');
+        db2.classList.remove('active');
+
+        dataItems1.forEach(item => item.classList.remove('highlight'));
+        dataItems2.forEach(item => item.classList.remove('highlight'));
+
+        await sleep(1500);
+
+        responseText.textContent = '버튼을 클릭하여 데이터를 요청하세요';
+        requestBtn.disabled = false;
+        isAnimating = false;
+    }
+
+    function sleep(ms) {
+        return new Promise(resolve => setTimeout(resolve, ms));
+    }
+
+    requestBtn.addEventListener('click', animateDataFlow);
+    user.addEventListener('click', animateDataFlow);
+
+    // 초기 스타일 설정
+    dbmsContainer.style.transition = 'transform 0.3s';
+</script>
+</body>
+</html>
